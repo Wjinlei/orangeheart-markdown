@@ -1,0 +1,323 @@
+/*
+ * OrangeHeart, adapted from the user-supplied Typora theme
+ * (assets/orangeheart.css). Typora's #write root becomes the document
+ * preview container; CodeMirror-only rules are intentionally replaced by
+ * DSH's rendered Markdown and code-block markup.
+ */
+.dsh-oh-paper {
+  background: #fff;
+  color: #000;
+  min-height: 100%;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.dsh-oh-paper *,
+.dsh-oh-paper *::before,
+.dsh-oh-paper *::after {
+  box-sizing: border-box;
+}
+
+.dsh-oh-paper [data-document-markdown] {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 10px;
+  font-size: 1rem;
+  color: #000;
+  line-height: 1.6;
+  word-spacing: 0;
+  letter-spacing: 0;
+  word-break: break-word;
+  word-wrap: break-word;
+  text-align: left;
+  font-family: Optima-Regular, Optima, PingFangSC-light, PingFangTC-light, 'PingFang SC', Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+}
+
+.dsh-oh-paper [data-document-markdown] > div {
+  color: #000;
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Paragraphs */
+.dsh-oh-paper [data-document-markdown] > div > p,
+.dsh-oh-paper [data-document-markdown] blockquote p {
+  font-size: 1rem;
+  padding-top: .5rem;
+  padding-bottom: .5rem;
+  margin: 0;
+  line-height: 1.5rem;
+  color: #000;
+}
+
+/* Headings */
+.dsh-oh-paper [data-document-markdown] h1,
+.dsh-oh-paper [data-document-markdown] h2,
+.dsh-oh-paper [data-document-markdown] h3,
+.dsh-oh-paper [data-document-markdown] h4,
+.dsh-oh-paper [data-document-markdown] h5,
+.dsh-oh-paper [data-document-markdown] h6 {
+  margin: 1.2em 0 1em;
+  padding: 0;
+  font-weight: bold;
+  color: #000;
+  line-height: 1.4;
+}
+
+.dsh-oh-paper [data-document-markdown] h1 { font-size: 1.5rem; }
+.dsh-oh-paper [data-document-markdown] h2 {
+  font-size: 1.3rem;
+  border-bottom: 2px solid rgb(239, 112, 96);
+}
+.dsh-oh-paper [data-document-markdown] h2 a,
+.dsh-oh-paper [data-document-markdown] h2 span {
+  font-weight: bold;
+  background: rgb(239, 112, 96);
+  color: #fff;
+  padding-top: 3px;
+  padding-bottom: 1px;
+  border-bottom: none;
+}
+.dsh-oh-paper [data-document-markdown] h2 > a,
+.dsh-oh-paper [data-document-markdown] h2 > span {
+  display: inline-block;
+  word-spacing: 0;
+}
+.dsh-oh-paper [data-document-markdown] h2 > *:first-child {
+  padding-left: 10px;
+  border-top-left-radius: 3px;
+}
+.dsh-oh-paper [data-document-markdown] h2 > *:last-child {
+  margin-right: 3px;
+  padding-right: 10px;
+  border-top-right-radius: 3px;
+}
+.dsh-oh-paper [data-document-markdown] h2:after {
+  display: inline-block;
+  content: "";
+  vertical-align: bottom;
+  border-bottom: 1.25rem solid #efebe9;
+  border-right: 1.25rem solid transparent;
+}
+.dsh-oh-paper [data-document-markdown] h3 { font-size: 1.3rem; }
+.dsh-oh-paper [data-document-markdown] h4 { font-size: 1.2rem; }
+.dsh-oh-paper [data-document-markdown] h5 { font-size: 1.1rem; }
+.dsh-oh-paper [data-document-markdown] h6 { font-size: 1rem; }
+
+/* Lists */
+.dsh-oh-paper [data-document-markdown] ul,
+.dsh-oh-paper [data-document-markdown] ol {
+  margin-top: 8px;
+  margin-bottom: 8px;
+  padding-left: 25px;
+  color: #000;
+}
+.dsh-oh-paper [data-document-markdown] ul { list-style-type: disc; }
+.dsh-oh-paper [data-document-markdown] ul ul { list-style-type: square; }
+.dsh-oh-paper [data-document-markdown] ol { list-style-type: decimal; }
+.dsh-oh-paper [data-document-markdown] li {
+  color: #010101;
+  font-weight: 500;
+  line-height: 1.7rem;
+  text-align: left;
+}
+.dsh-oh-paper [data-document-markdown] li p {
+  margin: 0;
+  padding: 0;
+  line-height: 1.7rem;
+  color: #010101;
+}
+
+/* Blockquotes */
+.dsh-oh-paper [data-document-markdown] blockquote {
+  display: block;
+  font-size: .9em;
+  overflow: auto;
+  border-left: 3px solid rgb(239, 112, 96);
+  color: #6a737d;
+  padding: 10px 10px 10px 20px;
+  margin-bottom: 20px;
+  margin-top: 20px;
+  background: #fff9f9;
+}
+.dsh-oh-paper [data-document-markdown] blockquote p {
+  color: #6a737d;
+}
+
+/* Links */
+.dsh-oh-paper [data-document-markdown] a {
+  text-decoration: none;
+  word-wrap: break-word;
+  font-weight: bold;
+  border-bottom: 1px solid rgb(239, 112, 96);
+  color: rgb(239, 112, 96);
+}
+
+/* Inline code */
+.dsh-oh-paper [data-document-markdown] p code,
+.dsh-oh-paper [data-document-markdown] li code,
+.dsh-oh-paper [data-document-markdown] td code,
+.dsh-oh-paper [data-document-markdown] th code,
+.dsh-oh-paper [data-document-markdown] h1 code,
+.dsh-oh-paper [data-document-markdown] h2 code,
+.dsh-oh-paper [data-document-markdown] h3 code,
+.dsh-oh-paper [data-document-markdown] blockquote code {
+  font-size: .9rem;
+  word-wrap: break-word;
+  padding: 2px 4px;
+  border-radius: 4px;
+  margin: 0 2px;
+  color: rgb(239, 112, 96);
+  background-color: rgba(27, 31, 35, .05);
+  font-family: Operator Mono, Consolas, Monaco, Menlo, monospace;
+  word-break: break-all;
+}
+
+/* Images */
+.dsh-oh-paper [data-document-markdown] img {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+}
+.dsh-oh-paper [data-document-markdown] span img {
+  display: inline-block;
+}
+
+/* Tables */
+.dsh-oh-paper [data-document-markdown] table {
+  display: table;
+  text-align: left;
+  border-collapse: collapse;
+}
+.dsh-oh-paper [data-document-markdown] tbody { border: 0; }
+.dsh-oh-paper [data-document-markdown] table tr {
+  border: 0;
+  border-top: 1px solid #ccc;
+  background-color: #fff;
+}
+.dsh-oh-paper [data-document-markdown] table tr:nth-child(2n) {
+  background-color: #f8f8f8;
+}
+.dsh-oh-paper [data-document-markdown] table tr th,
+.dsh-oh-paper [data-document-markdown] table tr td {
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  padding: 5px 10px;
+  text-align: left;
+}
+.dsh-oh-paper [data-document-markdown] table tr th {
+  font-weight: bold;
+  background-color: #f0f0f0;
+}
+
+/* Code blocks: OrangeHeart's dark palette, adapted from Typora CodeMirror. */
+.dsh-oh-paper [data-document-markdown] .dsh-oh-code {
+  margin: 1em 0;
+}
+.dsh-oh-paper [data-document-markdown] [data-code-block-banner] {
+  background: #282c34;
+  color: #a6accd;
+  border-radius: 5px 5px 0 0;
+  font-family: Consolas, Monaco, Menlo, monospace;
+  font-size: .8rem;
+  padding: .35rem .8rem;
+}
+.dsh-oh-paper [data-document-markdown] [data-code-block-banner] * {
+  color: #a6accd;
+}
+.dsh-oh-paper [data-document-markdown] [data-code-block-content] {
+  background: #282c34;
+  color: #a6accd;
+  border-radius: 0 0 5px 5px;
+  font-family: Consolas, Monaco, Menlo, monospace;
+  font-size: .9rem;
+  line-height: 1.55;
+}
+.dsh-oh-paper [data-document-markdown] [data-code-block-content] pre {
+  background: transparent !important;
+  color: #a6accd;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  margin: 0;
+  padding: .75rem 1rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.dsh-oh-paper [data-document-markdown] [data-code-block-content] code {
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+}
+.dsh-oh-paper [data-document-markdown] .hljs-keyword,
+.dsh-oh-paper [data-document-markdown] .hljs-property,
+.dsh-oh-paper [data-document-markdown] .hljs-attribute,
+.dsh-oh-paper [data-document-markdown] .hljs-attr { color: #c792ea; }
+.dsh-oh-paper [data-document-markdown] .hljs-operator,
+.dsh-oh-paper [data-document-markdown] .hljs-punctuation { color: #89ddff; }
+.dsh-oh-paper [data-document-markdown] .hljs-built_in,
+.dsh-oh-paper [data-document-markdown] .hljs-meta { color: #ffcb6b; }
+.dsh-oh-paper [data-document-markdown] .hljs-type,
+.dsh-oh-paper [data-document-markdown] .hljs-variable,
+.dsh-oh-paper [data-document-markdown] .hljs-variable.language_ { color: #f07178; }
+.dsh-oh-paper [data-document-markdown] .hljs-number,
+.dsh-oh-paper [data-document-markdown] .hljs-literal,
+.dsh-oh-paper [data-document-markdown] .hljs-tag { color: #ff5370; }
+.dsh-oh-paper [data-document-markdown] .hljs-string,
+.dsh-oh-paper [data-document-markdown] .hljs-regexp { color: #c3e88d; }
+.dsh-oh-paper [data-document-markdown] .hljs-title,
+.dsh-oh-paper [data-document-markdown] .hljs-title.function_,
+.dsh-oh-paper [data-document-markdown] .hljs-section { color: #82aaff; }
+.dsh-oh-paper [data-document-markdown] .hljs-comment,
+.dsh-oh-paper [data-document-markdown] .hljs-quote { color: #676e95; }
+.dsh-oh-paper [data-document-markdown] .hljs-doctag,
+.dsh-oh-paper [data-document-markdown] .hljs-symbol,
+.dsh-oh-paper [data-document-markdown] .hljs-bullet { color: #decb6b; }
+
+/* Frontmatter */
+.dsh-oh-paper [data-document-frontmatter] {
+  max-width: 860px;
+  margin: 0 auto 16px;
+  padding: 0 10px;
+  color: #000;
+}
+.dsh-oh-paper [data-document-frontmatter] pre {
+  background: #fff9f9;
+  color: #000;
+  border-left: 3px solid rgb(239, 112, 96);
+  padding: 10px 14px;
+  overflow: auto;
+}
+
+/* Footnotes */
+.dsh-oh-paper [data-document-markdown] .md-footnote {
+  font-weight: bold;
+  color: rgb(239, 112, 96);
+}
+
+/* Plugin-only helpers: export feedback and off-screen print sources. */
+.dsh-oh-status {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  width: fit-content;
+  max-width: min(680px, calc(100% - 24px));
+  margin: 12px 0 0 auto;
+  padding: 6px 10px;
+  border: 1px solid #ef7060;
+  border-radius: 6px;
+  background: #fff3f0;
+  color: #7a2a20;
+  font: 12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+}
+
+.dsh-oh-status[data-tone="error"] {
+  border-color: #c53b2d;
+  background: #fff0f0;
+  color: #9d1d15;
+}

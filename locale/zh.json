@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "OrangeHeart Markdown",
+    "description": "用 OrangeHeart 主题预览工作区 Markdown 文件，并通过系统打印对话框导出 PDF。",
+    "detail": "docs/DETAIL.md"
+  }
+}

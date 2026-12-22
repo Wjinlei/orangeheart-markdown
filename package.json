@@ -1,0 +1,46 @@
+{
+  "name": "@local/orangeheart-markdown",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OrangeHeart Markdown preview for workspace files, with print-to-PDF export.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "assets",
+    "src",
+    "scripts",
+    "test"
+  ],
+  "scripts": {
+    "build": "node scripts/build-client.mjs",
+    "test": "node test/orangeheart.test.cjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    }
+  },
+  "devDependencies": {
+    "dompurify": "^3.5.2",
+    "esbuild": "^0.28.2",
+    "highlight.js": "^11.13.0",
+    "katex": "^0.18.11",
+    "marked": "^18.4.2",
+    "marked-katex-extension": "^5.1.13"
+  }
+}

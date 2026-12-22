@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "OrangeHeart Markdown",
+    "description": "Preview workspace Markdown files with the OrangeHeart theme and export them to PDF through the system print dialog.",
+    "detail": "docs/DETAIL.md"
+  }
+}

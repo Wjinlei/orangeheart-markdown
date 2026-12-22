@@ -1,0 +1,62 @@
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #000;
+}
+
+body {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.dsh-oh-paper {
+  min-height: 0;
+  padding: 0;
+  background: #fff;
+  color: #000;
+}
+
+.dsh-oh-paper [data-document-markdown] {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dsh-oh-paper [data-document-markdown] h1,
+.dsh-oh-paper [data-document-markdown] h2,
+.dsh-oh-paper [data-document-markdown] h3,
+.dsh-oh-paper [data-document-markdown] h4,
+.dsh-oh-paper [data-document-markdown] h5,
+.dsh-oh-paper [data-document-markdown] h6 {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.dsh-oh-paper [data-document-markdown] [data-code-block-content],
+.dsh-oh-paper [data-document-markdown] .dsh-oh-code,
+.dsh-oh-paper [data-document-markdown] blockquote,
+.dsh-oh-paper [data-document-markdown] table,
+.dsh-oh-paper [data-document-markdown] img {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.dsh-oh-paper [data-document-markdown] [data-code-block-content] {
+  overflow: visible !important;
+}
+
+.dsh-oh-paper [data-document-markdown] [data-code-block-content] pre {
+  overflow: visible !important;
+  white-space: pre-wrap !important;
+}
+
+.dsh-oh-paper [data-document-markdown] table {
+  width: 100%;
+}
