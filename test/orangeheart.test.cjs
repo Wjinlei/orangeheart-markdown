@@ -134,20 +134,39 @@ test('fileNameOf returns the document basename', () => {
   assert.equal(__test.fileNameOf('C:\\work\\notes.markdown'), 'notes.markdown')
 })
 
-test('theme CSS is scoped to the preview and includes print layout rules', () => {
+test('shared theme CSS is canonical and preview/print add only their own layers', () => {
+  const theme = fs.readFileSync(path.join(root, 'assets/orangeheart.css'), 'utf8')
   const preview = fs.readFileSync(path.join(root, 'assets/orangeheart.preview.css'), 'utf8')
   const print = fs.readFileSync(path.join(root, 'assets/orangeheart.print.css'), 'utf8')
   const toolbar = fs.readFileSync(path.join(root, 'assets/orangeheart.toolbar.css'), 'utf8')
-  assert.doesNotMatch(preview, /^\s*#write\b/m)
-  assert.doesNotMatch(preview, /^\s*\.CodeMirror\b/m)
-  assert.match(preview, /\.dsh-oh-paper \[data-document-markdown\] h2/)
-  assert.match(preview, /rgb\(239, 112, 96\)/)
+  const build = fs.readFileSync(path.join(root, 'scripts/build-client.mjs'), 'utf8')
+  assert.doesNotMatch(theme, /^\s*#write\b/m)
+  assert.doesNotMatch(theme, /^\s*\.CodeMirror\b/m)
+  assert.match(theme, /\.dsh-oh-paper \[data-document-markdown\] h2/)
+  assert.match(theme, /rgb\(239, 112, 96\)/)
+  assert.match(theme, /font-size: 14px/)
+  assert.match(theme, /-webkit-font-smoothing: antialiased/)
+  assert.match(theme, /white-space: normal/)
+  assert.match(theme, /margin: 14px 0/)
+  assert.match(theme, /font-family: Consolas, Optima-Regular/)
+  assert.match(theme, /font-family: Consolas, Operator Mono/)
+  assert.match(theme, /background: #292d3e/)
+  assert.match(theme, /\[data-code-block-banner\] \{\s*display: none/)
+  assert.match(theme, /\.md-toc/)
+  assert.match(theme, /\.md-toc-h2 \.md-toc-inner/)
+  assert.match(theme, /\.hljs-keyword/)
+  assert.doesNotMatch(theme.replace(/\/\*[\s\S]*?\*\//g, ''), /\drem\b/)
   assert.match(preview, /\.dsh-oh-status/)
+  assert.match(preview, /padding: 24px 16px/)
+  assert.doesNotMatch(preview, /\[data-document-markdown\] h2/)
   assert.match(print, /@page/)
   assert.match(print, /print-color-adjust: exact/)
   assert.match(print, /\.dsh-oh-paper \[data-document-markdown\] h2/)
   assert.match(print, /break-inside: avoid/)
   assert.match(toolbar, /--dsw-alias-label-secondary/)
+  assert.match(toolbar, /font-family: Consolas/)
+  assert.match(build, /__THEME_CSS__: read\('assets\/orangeheart\.css'\)/)
+  assert.match(build, /__PREVIEW_CSS__: read\('assets\/orangeheart\.preview\.css'\)/)
 })
 
 test('export uses the styled system print path only', () => {
@@ -155,6 +174,10 @@ test('export uses the styled system print path only', () => {
   const print = fs.readFileSync(path.join(root, 'src/client/print.js'), 'utf8')
   assert.doesNotMatch(main, /generatePdf|html2pdf|window\.print/)
   assert.match(main, /printMarkdown\(/)
+  assert.match(main, /THEME_CSS \+ '\\n' \+ PREVIEW_CSS/)
+  assert.match(main, /themeCss: THEME_CSS/)
+  assert.match(main, /setFullDoc\(\{ path: absolutePath, text \}\)/)
+  assert.match(main, /const text = fullText !== null/)
   assert.match(print, /win\.print\(/)
   assert.match(print, /data-document-markdown="true"/)
 })
@@ -185,6 +208,8 @@ test('markdown parser renders GFM, highlighted code and math while dropping raw 
     const html = renderMarkdownHtml([
       '# 标题',
       '',
+      '## 二级',
+      '',
       '| A | B |',
       '| - | - |',
       '| 1 | 2 |',
@@ -201,7 +226,8 @@ test('markdown parser renders GFM, highlighted code and math while dropping raw 
       '',
       '<script>alert(1)</script>',
     ].join('\n'), 'C:\\work\\doc.md')
-    assert.match(html, /<h1>标题<\/h1>/)
+    assert.match(html, /<h1 id="md-heading-1"><span>标题<\/span><\/h1>/)
+    assert.match(html, /<h2 id="md-heading-2"><span>二级<\/span><\/h2>/)
     assert.match(html, /<table>/)
     assert.match(html, /class="hljs-keyword"/)
     assert.match(html, /class="katex"/)
@@ -212,6 +238,37 @@ test('markdown parser renders GFM, highlighted code and math while dropping raw 
     if (previousDocument === undefined) delete globalThis.document
     else globalThis.document = previousDocument
   }
+})
+
+test('Typora TOC and Go token colours get the expected markup', async () => {
+  const { renderMarkdownHtml } = await import(pathToFileURL(path.join(root, 'src/client/markdown.js')).href)
+  const html = renderMarkdownHtml([
+    '[TOC]',
+    '',
+    '# 一级',
+    '',
+    '## 二级',
+    '',
+    '### 小节',
+    '',
+    '```go',
+    'var baseRenderTemplateIDVal int',
+    'if req.BaseRenderTemplateID != nil && *req.BaseRenderTemplateID != 0 {',
+    '\tbaseRenderTemplateIDVal = *req.BaseRenderTemplateID',
+    '}',
+    '```',
+  ].join('\n'), 'C:\\work\\doc.md')
+  assert.match(html, /class="md-toc"[^>]*role="navigation"[^>]*aria-label="目录"/)
+  assert.match(html, /class="md-toc-item md-toc-h1"><a class="md-toc-inner" href="#md-heading-1">一级<\/a>/)
+  assert.match(html, /class="md-toc-item md-toc-h2"><a class="md-toc-inner" href="#md-heading-2">二级<\/a>/)
+  assert.match(html, /class="md-toc-item md-toc-h3"><a class="md-toc-inner" href="#md-heading-3">小节<\/a>/)
+  assert.match(html, /<h1 id="md-heading-1"><span>一级<\/span><\/h1>/)
+  assert.match(html, /<span class="hljs-keyword">var<\/span> <span class="hljs-variable">baseRenderTemplateIDVal<\/span> <span class="hljs-type">int<\/span>/)
+  assert.match(html, /<span class="hljs-operator">!=<\/span>/)
+  assert.match(html, /<span class="hljs-operator">\*<\/span>/)
+  assert.match(html, /<span class="hljs-operator">&amp;<\/span><span class="hljs-operator">&amp;<\/span>/)
+  assert.match(html, /<span class="hljs-variable">req<\/span>/)
+  assert.doesNotMatch(html, /<span class="hljs-keyword"><span/)
 })
 
 test('manifest and built client are present and contain no build placeholders', () => {

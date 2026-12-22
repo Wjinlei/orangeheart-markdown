@@ -33897,14 +33897,58 @@ Please report this to https://github.com/markedjs/marked.`;
     }
     return "";
   }
+  function highlightGoTokens(html2) {
+    const parts = String(html2 || "").split(/(<span\b[^>]*>|<\/span>|&(?:[a-zA-Z]+|#\d+|#x[\da-fA-F]+);)/gu);
+    let spanDepth = 0;
+    return parts.map((part) => {
+      if (!part) return "";
+      if (part.startsWith("<span")) {
+        spanDepth += 1;
+        return part;
+      }
+      if (part === "</span>") {
+        spanDepth = Math.max(0, spanDepth - 1);
+        return part;
+      }
+      if (spanDepth > 0) return part;
+      if (part.startsWith("&")) {
+        return part === "&amp;" || part === "&lt;" || part === "&gt;" ? `<span class="hljs-operator">${part}</span>` : part;
+      }
+      return part.replace(/[A-Za-z_][A-Za-z0-9_]*|[+\-*/%=<>!&|^~?:]+/gu, (token) => /^[A-Za-z_]/u.test(token) ? `<span class="hljs-variable">${token}</span>` : `<span class="hljs-operator">${token}</span>`);
+    }).join("");
+  }
+  function tocHtml(headings) {
+    if (headings.length === 0) return "";
+    const items = headings.map(({ level, id, inner: inner2 }) => {
+      const label = inner2.replace(/<[^>]*>/gu, "");
+      return `<div class="md-toc-item md-toc-h${level}"><a class="md-toc-inner" href="#${id}">${label}</a></div>`;
+    }).join("");
+    return `<div class="md-toc" role="navigation" aria-label="\u76EE\u5F55"><div class="md-toc-content">${items}</div></div>`;
+  }
   function renderMarkdownHtml(text3, documentPath) {
     const source = typeof text3 === "string" ? text3 : "";
+    const headings = [];
+    let headingIndex = 0;
     const marked = new fe({ gfm: true, breaks: false });
     marked.use(markedKatex({ throwOnError: false, trust: false, strict: "ignore", output: "htmlAndMathml", nonStandard: true }));
     marked.use({
       renderer: {
         html() {
           return "";
+        },
+        heading(token) {
+          const inner2 = parseInline(this, token.tokens) || escapeHtml(token.text || "");
+          const level = Math.min(6, Math.max(1, Number(token.depth) || 1));
+          headingIndex += 1;
+          const id = `md-heading-${headingIndex}`;
+          headings.push({ level, id, inner: inner2 });
+          return `<h${level} id="${id}"><span>${inner2}</span></h${level}>`;
+        },
+        paragraph(token) {
+          if (/^\s*\[toc\]\s*$/iu.test(token.text || "")) {
+            return '<div data-orangeheart-toc="true"></div>';
+          }
+          return `<p>${parseInline(this, token.tokens)}</p>`;
         },
         code(token) {
           const lang = String(token.lang || "").trim().split(/\s+/u)[0].toLowerCase();
@@ -33913,6 +33957,7 @@ Please report this to https://github.com/markedjs/marked.`;
           if (lang && common_default.getLanguage(lang)) {
             try {
               highlighted = common_default.highlight(code, { language: lang, ignoreIllegals: true }).value;
+              if (lang === "go") highlighted = highlightGoTokens(highlighted);
             } catch (error) {
               highlighted = escapeHtml(code);
             }
@@ -33943,7 +33988,8 @@ Please report this to https://github.com/markedjs/marked.`;
         }
       }
     });
-    return marked.parse(source);
+    const html2 = marked.parse(source);
+    return html2.replace(/<div data-orangeheart-toc="true"><\/div>/gu, () => tocHtml(headings));
   }
   function sanitizeMarkdownHtml(html2) {
     return purify_default.sanitize(String(html2 || ""), {
@@ -34143,20 +34189,13 @@ Please report this to https://github.com/markedjs/marked.`;
       const { useCallback, useEffect, useMemo, useRef, useState } = React;
       const NS = "orangeheartMarkdown";
       const RENDERER_ID = "@local/orangeheart-markdown";
-      const THEME_CSS = `/*
- * OrangeHeart, adapted from the user-supplied Typora theme
- * (assets/orangeheart.css). Typora's #write root becomes the document
- * preview container; CodeMirror-only rules are intentionally replaced by
- * DSH's rendered Markdown and code-block markup.
+      const THEME_CSS = `/* OrangeHeart canonical theme shared by preview and print. Adapted from Typora orangeheart.css with Typora base.css 14px rem conversion. */
+/* Typora base.css sets html { font-size: 14px }. DSH owns the real html element, so rem values from the theme are converted to px using 1rem = 14px. */
+/*
+ * OrangeHeart, adapted from the user-supplied Typora theme. Typora's #write
+ * root becomes the shared document container; CodeMirror-only rules are
+ * intentionally replaced by DSH's rendered Markdown and code-block markup.
  */
-.dsh-oh-paper {
-  background: #fff;
-  color: #000;
-  min-height: 100%;
-  padding: 24px 16px;
-  box-sizing: border-box;
-  text-align: left;
-}
 
 .dsh-oh-paper *,
 .dsh-oh-paper *::before,
@@ -34168,32 +34207,31 @@ Please report this to https://github.com/markedjs/marked.`;
   max-width: 860px;
   margin: 0 auto;
   padding: 0 10px;
-  font-size: 1rem;
+  font-size: 14px;
   color: #000;
   line-height: 1.6;
+  white-space: normal;
   word-spacing: 0;
   letter-spacing: 0;
   word-break: break-word;
   word-wrap: break-word;
   text-align: left;
-  font-family: Optima-Regular, Optima, PingFangSC-light, PingFangTC-light, 'PingFang SC', Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+  font-family: Consolas, Optima-Regular, Optima, PingFangSC-light, PingFangTC-light, 'PingFang SC', Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.dsh-oh-paper [data-document-markdown] > div {
+/* Paragraphs: Typora's base.css gives direct paragraphs 14px margins and inherited line-height. */
+.dsh-oh-paper [data-document-markdown] > p {
+  margin: 14px 0;
+  line-height: inherit;
   color: #000;
-  font-family: inherit;
-  font-size: 1rem;
-  line-height: 1.6;
 }
-
-/* Paragraphs */
-.dsh-oh-paper [data-document-markdown] > div > p,
 .dsh-oh-paper [data-document-markdown] blockquote p {
-  font-size: 1rem;
-  padding-top: .5rem;
-  padding-bottom: .5rem;
+  font-size: 14px;
+  padding-top: 7px;
+  padding-bottom: 7px;
   margin: 0;
-  line-height: 1.5rem;
+  line-height: 21px;
   color: #000;
 }
 
@@ -34208,12 +34246,12 @@ Please report this to https://github.com/markedjs/marked.`;
   padding: 0;
   font-weight: bold;
   color: #000;
-  line-height: 1.4;
+  white-space: pre-wrap;
 }
 
-.dsh-oh-paper [data-document-markdown] h1 { font-size: 1.5rem; }
+.dsh-oh-paper [data-document-markdown] h1 { font-size: 21px; }
 .dsh-oh-paper [data-document-markdown] h2 {
-  font-size: 1.3rem;
+  font-size: 18.2px;
   border-bottom: 2px solid rgb(239, 112, 96);
 }
 .dsh-oh-paper [data-document-markdown] h2 a,
@@ -34243,13 +34281,13 @@ Please report this to https://github.com/markedjs/marked.`;
   display: inline-block;
   content: "";
   vertical-align: bottom;
-  border-bottom: 1.25rem solid #efebe9;
-  border-right: 1.25rem solid transparent;
+  border-bottom: 17.5px solid #efebe9;
+  border-right: 17.5px solid transparent;
 }
-.dsh-oh-paper [data-document-markdown] h3 { font-size: 1.3rem; }
-.dsh-oh-paper [data-document-markdown] h4 { font-size: 1.2rem; }
-.dsh-oh-paper [data-document-markdown] h5 { font-size: 1.1rem; }
-.dsh-oh-paper [data-document-markdown] h6 { font-size: 1rem; }
+.dsh-oh-paper [data-document-markdown] h3 { font-size: 18.2px; }
+.dsh-oh-paper [data-document-markdown] h4 { font-size: 16.8px; }
+.dsh-oh-paper [data-document-markdown] h5 { font-size: 15.4px; }
+.dsh-oh-paper [data-document-markdown] h6 { font-size: 14px; }
 
 /* Lists */
 .dsh-oh-paper [data-document-markdown] ul,
@@ -34265,13 +34303,15 @@ Please report this to https://github.com/markedjs/marked.`;
 .dsh-oh-paper [data-document-markdown] li {
   color: #010101;
   font-weight: 500;
-  line-height: 1.7rem;
+  line-height: 23.8px;
   text-align: left;
+  margin-top: 5px;
+  margin-bottom: 5px;
 }
 .dsh-oh-paper [data-document-markdown] li p {
-  margin: 0;
+  margin: 7px 0;
   padding: 0;
-  line-height: 1.7rem;
+  line-height: 23.8px;
   color: #010101;
 }
 
@@ -34288,8 +34328,45 @@ Please report this to https://github.com/markedjs/marked.`;
   background: #fff9f9;
 }
 .dsh-oh-paper [data-document-markdown] blockquote p {
-  color: #6a737d;
+  color: #000;
 }
+
+/* Table of contents: Typora base.css .md-toc plus orangeheart div[mdtype=toc]. */
+.dsh-oh-paper [data-document-markdown] .md-toc {
+  min-height: 50.12px;
+  font-size: 14px;
+  line-height: 1.6;
+  border-radius: 10px;
+  position: relative;
+}
+.dsh-oh-paper [data-document-markdown] .md-toc-content {
+  position: relative;
+  margin-left: 0;
+}
+.dsh-oh-paper [data-document-markdown] .md-toc-item {
+  display: block;
+  color: #4183c4;
+}
+.dsh-oh-paper [data-document-markdown] .md-toc-item a {
+  text-decoration: none;
+}
+.dsh-oh-paper [data-document-markdown] .md-toc-inner {
+  display: inline-block;
+  font-size: inherit;
+  font-style: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+.dsh-oh-paper [data-document-markdown] .md-toc-inner:hover {
+  text-decoration: underline;
+}
+.dsh-oh-paper [data-document-markdown] .md-toc-h1 .md-toc-inner { margin-left: 0; font-weight: 700; }
+.dsh-oh-paper [data-document-markdown] .md-toc-h2 .md-toc-inner { margin-left: 2em; }
+.dsh-oh-paper [data-document-markdown] .md-toc-h3 .md-toc-inner { margin-left: 4em; }
+.dsh-oh-paper [data-document-markdown] .md-toc-h4 .md-toc-inner { margin-left: 6em; }
+.dsh-oh-paper [data-document-markdown] .md-toc-h5 .md-toc-inner { margin-left: 8em; }
+.dsh-oh-paper [data-document-markdown] .md-toc-h6 .md-toc-inner { margin-left: 10em; }
 
 /* Links */
 .dsh-oh-paper [data-document-markdown] a {
@@ -34302,22 +34379,19 @@ Please report this to https://github.com/markedjs/marked.`;
 
 /* Inline code */
 .dsh-oh-paper [data-document-markdown] p code,
-.dsh-oh-paper [data-document-markdown] li code,
-.dsh-oh-paper [data-document-markdown] td code,
-.dsh-oh-paper [data-document-markdown] th code,
-.dsh-oh-paper [data-document-markdown] h1 code,
-.dsh-oh-paper [data-document-markdown] h2 code,
-.dsh-oh-paper [data-document-markdown] h3 code,
-.dsh-oh-paper [data-document-markdown] blockquote code {
-  font-size: .9rem;
+.dsh-oh-paper [data-document-markdown] li code {
+  font-size: 12.6px;
   word-wrap: break-word;
   padding: 2px 4px;
   border-radius: 4px;
   margin: 0 2px;
   color: rgb(239, 112, 96);
   background-color: rgba(27, 31, 35, .05);
-  font-family: Operator Mono, Consolas, Monaco, Menlo, monospace;
+  font-family: Consolas, Operator Mono, Monaco, Menlo, monospace;
   word-break: break-all;
+}
+.dsh-oh-paper [data-document-markdown] span code {
+  color: rgb(239, 112, 96);
 }
 
 /* Images */
@@ -34329,6 +34403,8 @@ Please report this to https://github.com/markedjs/marked.`;
 }
 .dsh-oh-paper [data-document-markdown] span img {
   display: inline-block;
+  border-right: 0;
+  border-left: 0;
 }
 
 /* Tables */
@@ -34336,6 +34412,8 @@ Please report this to https://github.com/markedjs/marked.`;
   display: table;
   text-align: left;
   border-collapse: collapse;
+  border-spacing: 0;
+  width: 100%;
 }
 .dsh-oh-paper [data-document-markdown] tbody { border: 0; }
 .dsh-oh-paper [data-document-markdown] table tr {
@@ -34348,7 +34426,7 @@ Please report this to https://github.com/markedjs/marked.`;
 }
 .dsh-oh-paper [data-document-markdown] table tr th,
 .dsh-oh-paper [data-document-markdown] table tr td {
-  font-size: 1rem;
+  font-size: 14px;
   border: 1px solid #ccc;
   padding: 5px 10px;
   text-align: left;
@@ -34360,25 +34438,17 @@ Please report this to https://github.com/markedjs/marked.`;
 
 /* Code blocks: OrangeHeart's dark palette, adapted from Typora CodeMirror. */
 .dsh-oh-paper [data-document-markdown] .dsh-oh-code {
-  margin: 1em 0;
+  margin: 14px 0;
 }
 .dsh-oh-paper [data-document-markdown] [data-code-block-banner] {
-  background: #282c34;
-  color: #a6accd;
-  border-radius: 5px 5px 0 0;
-  font-family: Consolas, Monaco, Menlo, monospace;
-  font-size: .8rem;
-  padding: .35rem .8rem;
-}
-.dsh-oh-paper [data-document-markdown] [data-code-block-banner] * {
-  color: #a6accd;
+  display: none;
 }
 .dsh-oh-paper [data-document-markdown] [data-code-block-content] {
-  background: #282c34;
+  background: #292d3e;
   color: #a6accd;
-  border-radius: 0 0 5px 5px;
-  font-family: Consolas, Monaco, Menlo, monospace;
-  font-size: .9rem;
+  border-radius: 4px;
+  font-family: Consolas, monospace;
+  font-size: 12.6px;
   line-height: 1.55;
 }
 .dsh-oh-paper [data-document-markdown] [data-code-block-content] pre {
@@ -34388,9 +34458,10 @@ Please report this to https://github.com/markedjs/marked.`;
   font-size: inherit;
   line-height: inherit;
   margin: 0;
-  padding: .75rem 1rem;
-  white-space: pre-wrap;
-  word-break: break-word;
+  padding: 7px 11px;
+  overflow-x: auto;
+  white-space: pre;
+  word-break: normal;
 }
 .dsh-oh-paper [data-document-markdown] [data-code-block-content] code {
   background: transparent;
@@ -34406,22 +34477,30 @@ Please report this to https://github.com/markedjs/marked.`;
 .dsh-oh-paper [data-document-markdown] .hljs-punctuation { color: #89ddff; }
 .dsh-oh-paper [data-document-markdown] .hljs-built_in,
 .dsh-oh-paper [data-document-markdown] .hljs-meta { color: #ffcb6b; }
-.dsh-oh-paper [data-document-markdown] .hljs-type,
 .dsh-oh-paper [data-document-markdown] .hljs-variable,
 .dsh-oh-paper [data-document-markdown] .hljs-variable.language_ { color: #f07178; }
 .dsh-oh-paper [data-document-markdown] .hljs-number,
+.dsh-oh-paper [data-document-markdown] .hljs-tag,
+.dsh-oh-paper [data-document-markdown] .hljs-name { color: #ff5370; }
 .dsh-oh-paper [data-document-markdown] .hljs-literal,
-.dsh-oh-paper [data-document-markdown] .hljs-tag { color: #ff5370; }
-.dsh-oh-paper [data-document-markdown] .hljs-string,
-.dsh-oh-paper [data-document-markdown] .hljs-regexp { color: #c3e88d; }
+.dsh-oh-paper [data-document-markdown] .hljs-variable.constant_ { color: #f78c6c; }
+.dsh-oh-paper [data-document-markdown] .hljs-string { color: #c3e88d; }
+.dsh-oh-paper [data-document-markdown] .hljs-regexp { color: #f07178; }
+.dsh-oh-paper [data-document-markdown] .hljs-type { color: #decb6b; }
+.dsh-oh-paper [data-document-markdown] .hljs-error { color: #fff; background-color: #ff5370; }
 .dsh-oh-paper [data-document-markdown] .hljs-title,
 .dsh-oh-paper [data-document-markdown] .hljs-title.function_,
+.dsh-oh-paper [data-document-markdown] .hljs-title.class_,
 .dsh-oh-paper [data-document-markdown] .hljs-section { color: #82aaff; }
 .dsh-oh-paper [data-document-markdown] .hljs-comment,
 .dsh-oh-paper [data-document-markdown] .hljs-quote { color: #676e95; }
 .dsh-oh-paper [data-document-markdown] .hljs-doctag,
 .dsh-oh-paper [data-document-markdown] .hljs-symbol,
-.dsh-oh-paper [data-document-markdown] .hljs-bullet { color: #decb6b; }
+.dsh-oh-paper [data-document-markdown] .hljs-bullet,
+.dsh-oh-paper [data-document-markdown] .hljs-qualifier { color: #decb6b; }
+/* CodeMirror's Go mode colours every identifier as a variable, including nil and type names. */
+.dsh-oh-paper [data-document-markdown] .language-go .hljs-type,
+.dsh-oh-paper [data-document-markdown] .language-go .hljs-literal { color: #f07178; }
 
 /* Frontmatter */
 .dsh-oh-paper [data-document-frontmatter] {
@@ -34443,32 +34522,10 @@ Please report this to https://github.com/markedjs/marked.`;
   font-weight: bold;
   color: rgb(239, 112, 96);
 }
-
-/* Plugin-only helpers: export feedback and off-screen print sources. */
-.dsh-oh-status {
-  position: sticky;
-  bottom: 12px;
-  z-index: 5;
-  width: fit-content;
-  max-width: min(680px, calc(100% - 24px));
-  margin: 12px 0 0 auto;
-  padding: 6px 10px;
-  border: 1px solid #ef7060;
-  border-radius: 6px;
-  background: #fff3f0;
-  color: #7a2a20;
-  font: 12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
-}
-
-.dsh-oh-status[data-tone="error"] {
-  border-color: #c53b2d;
-  background: #fff0f0;
-  color: #9d1d15;
-}
 `;
-      const PRINT_CSS = "@page {\n  size: A4;\n  margin: 18mm 16mm;\n}\n\nhtml,\nbody {\n  margin: 0;\n  padding: 0;\n  background: #fff;\n  color: #000;\n}\n\nbody {\n  -webkit-print-color-adjust: exact;\n  print-color-adjust: exact;\n}\n\n.dsh-oh-paper {\n  min-height: 0;\n  padding: 0;\n  background: #fff;\n  color: #000;\n}\n\n.dsh-oh-paper [data-document-markdown] {\n  max-width: none;\n  margin: 0;\n  padding: 0;\n}\n\n.dsh-oh-paper [data-document-markdown] h1,\n.dsh-oh-paper [data-document-markdown] h2,\n.dsh-oh-paper [data-document-markdown] h3,\n.dsh-oh-paper [data-document-markdown] h4,\n.dsh-oh-paper [data-document-markdown] h5,\n.dsh-oh-paper [data-document-markdown] h6 {\n  break-after: avoid;\n  page-break-after: avoid;\n}\n\n.dsh-oh-paper [data-document-markdown] [data-code-block-content],\n.dsh-oh-paper [data-document-markdown] .dsh-oh-code,\n.dsh-oh-paper [data-document-markdown] blockquote,\n.dsh-oh-paper [data-document-markdown] table,\n.dsh-oh-paper [data-document-markdown] img {\n  break-inside: avoid;\n  page-break-inside: avoid;\n}\n\n.dsh-oh-paper [data-document-markdown] [data-code-block-content] {\n  overflow: visible !important;\n}\n\n.dsh-oh-paper [data-document-markdown] [data-code-block-content] pre {\n  overflow: visible !important;\n  white-space: pre-wrap !important;\n}\n\n.dsh-oh-paper [data-document-markdown] table {\n  width: 100%;\n}\n";
-      const TOOLBAR_CSS = ".dsh-oh-export {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: auto;\n  min-width: 28px;\n  height: 28px;\n  padding: 0 8px;\n  gap: 5px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #5f6368);\n  cursor: pointer;\n}\n\n.dsh-oh-export:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, .06));\n  color: var(--dsw-alias-label-primary, #202124);\n}\n\n.dsh-oh-export:focus-visible {\n  outline: 2px solid var(--dsw-focus-ring-color, #ef7060);\n  outline-offset: 1px;\n}\n\n.dsh-oh-export:disabled {\n  cursor: default;\n  opacity: .5;\n}\n\n.dsh-oh-export svg {\n  display: block;\n  width: 16px;\n  height: 16px;\n}\n\n.dsh-oh-export-label {\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n}\n";
+      const PREVIEW_CSS = '/* Preview-only wrapper and export status. Shared theme rules live in orangeheart.css. */\n.dsh-oh-paper {\n  background: #fff;\n  color: #000;\n  min-height: 100%;\n  padding: 24px 16px;\n  box-sizing: border-box;\n  text-align: left;\n}\n\n/* Plugin-only helpers: export feedback and off-screen print sources. */\n.dsh-oh-status {\n  position: sticky;\n  bottom: 12px;\n  z-index: 5;\n  width: fit-content;\n  max-width: min(680px, calc(100% - 24px));\n  margin: 12px 0 0 auto;\n  padding: 6px 10px;\n  border: 1px solid #ef7060;\n  border-radius: 6px;\n  background: #fff3f0;\n  color: #7a2a20;\n  font: 12px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;\n  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);\n}\n\n.dsh-oh-status[data-tone="error"] {\n  border-color: #c53b2d;\n  background: #fff0f0;\n  color: #9d1d15;\n}\n';
+      const PRINT_CSS = "/* Print-only overrides. Shared theme rules live in orangeheart.css and are included before this file. */\n@page {\n  size: A4;\n  margin: 18mm 16mm;\n}\n\nhtml,\nbody {\n  margin: 0;\n  padding: 0;\n  background: #fff;\n  color: #000;\n}\n\nbody {\n  -webkit-print-color-adjust: exact;\n  print-color-adjust: exact;\n}\n\n.dsh-oh-paper {\n  min-height: 0;\n  padding: 0;\n  box-sizing: border-box;\n  background: #fff;\n  color: #000;\n}\n\n.dsh-oh-paper [data-document-markdown] {\n  max-width: none;\n  margin: 0;\n  padding: 0;\n}\n\n.dsh-oh-paper [data-document-markdown] h1,\n.dsh-oh-paper [data-document-markdown] h2,\n.dsh-oh-paper [data-document-markdown] h3,\n.dsh-oh-paper [data-document-markdown] h4,\n.dsh-oh-paper [data-document-markdown] h5,\n.dsh-oh-paper [data-document-markdown] h6 {\n  break-after: avoid;\n  page-break-after: avoid;\n}\n\n.dsh-oh-paper [data-document-markdown] h2 * {\n  margin-bottom: -1px;\n}\n\n.dsh-oh-paper [data-document-markdown] [data-code-block-content],\n.dsh-oh-paper [data-document-markdown] .dsh-oh-code,\n.dsh-oh-paper [data-document-markdown] blockquote,\n.dsh-oh-paper [data-document-markdown] table,\n.dsh-oh-paper [data-document-markdown] img {\n  break-inside: avoid;\n  page-break-inside: avoid;\n}\n\n.dsh-oh-paper [data-document-markdown] [data-code-block-content] {\n  overflow: visible !important;\n}\n\n.dsh-oh-paper [data-document-markdown] [data-code-block-content] pre {\n  overflow: visible !important;\n  white-space: pre-wrap !important;\n  word-break: break-word !important;\n}\n\n.dsh-oh-paper [data-document-markdown] table {\n  width: 100%;\n}\n";
+      const TOOLBAR_CSS = ".dsh-oh-export {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: auto;\n  min-width: 28px;\n  height: 28px;\n  padding: 0 8px;\n  gap: 5px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #5f6368);\n  font-family: Consolas, Optima-Regular, Optima, PingFangSC-light, PingFangTC-light, 'PingFang SC', Cambria, Cochin, Georgia, Times, 'Times New Roman', serif;\n  cursor: pointer;\n}\n\n.dsh-oh-export:hover {\n  background: var(--dsw-alias-interactive-bg-hover, rgba(0, 0, 0, .06));\n  color: #ef7060;\n}\n\n.dsh-oh-export:focus-visible {\n  outline: 2px solid var(--dsw-focus-ring-color, #ef7060);\n  outline-offset: 1px;\n}\n\n.dsh-oh-export:disabled {\n  cursor: default;\n  opacity: .5;\n}\n\n.dsh-oh-export svg {\n  display: block;\n  width: 16px;\n  height: 16px;\n}\n\n.dsh-oh-export-label {\n  font-family: inherit;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n}\n";
       const LOCALE = {
         zh: {
           viewerLabel: "OrangeHeart",
@@ -34552,13 +34609,31 @@ Please report this to https://github.com/markedjs/marked.`;
         const resource = typeof useResource === "function" ? useResource(resourceAddress) : null;
         const absolutePath = resource && resource.value ? resource.value.absolutePath : void 0;
         const key = bridgeKey(sessionId, tab && tab.id);
+        const tabSignal = tab && tab.signal ? tab.signal : void 0;
         const [status, setStatus] = useState(null);
+        const [fullDoc, setFullDoc] = useState(null);
         const exportingRef = useRef(false);
         const disposedRef = useRef(false);
+        useEffect(() => {
+          if (!absolutePath || !workspaceFilesRemote) {
+            setFullDoc(null);
+            return void 0;
+          }
+          let cancelled = false;
+          readWholeMarkdown(workspaceFilesRemote, sessionId, absolutePath, tabSignal).then((text3) => {
+            if (!cancelled) setFullDoc({ path: absolutePath, text: text3 });
+          }).catch(() => {
+            if (!cancelled) setFullDoc(null);
+          });
+          return () => {
+            cancelled = true;
+          };
+        }, [absolutePath, content, sessionId, tabSignal]);
+        const fullText = fullDoc && fullDoc.path === absolutePath ? fullDoc.text : null;
         const preview = useMemo(() => {
-          const text3 = content && content.kind === "text" ? content.text : "";
+          const text3 = fullText !== null ? fullText : content && content.kind === "text" ? content.text : "";
           return renderMarkdownForDisplay(React, text3, absolutePath);
-        }, [content, absolutePath]);
+        }, [content, absolutePath, fullText]);
         useEffect(() => () => {
           disposedRef.current = true;
         }, []);
@@ -34580,10 +34655,9 @@ Please report this to https://github.com/markedjs/marked.`;
           }
           exportingRef.current = true;
           setStatus({ tone: "notice", text: label("reading", LOCALE.en.reading) });
-          const signal = tab && tab.signal ? tab.signal : void 0;
           return (async () => {
             try {
-              const text3 = await readWholeMarkdown(workspaceFilesRemote, sessionId, absolutePath, signal);
+              const text3 = await readWholeMarkdown(workspaceFilesRemote, sessionId, absolutePath, tabSignal);
               if (disposedRef.current) return;
               setStatus({ tone: "notice", text: label("printing", LOCALE.en.printing) });
               await new Promise((resolve) => setTimeout(resolve, 150));
@@ -34608,7 +34682,7 @@ Please report this to https://github.com/markedjs/marked.`;
               exportingRef.current = false;
             }
           })();
-        }, [absolutePath, sessionId, t, tab]);
+        }, [absolutePath, sessionId, t, tabSignal]);
         useEffect(() => {
           exportHandlers.set(key, exportPdf);
           return () => {
@@ -34618,7 +34692,7 @@ Please report this to https://github.com/markedjs/marked.`;
         return h(
           "div",
           { className: "dsh-oh-paper", "data-orangeheart-preview": "true" },
-          h("style", { dangerouslySetInnerHTML: { __html: THEME_CSS } }),
+          h("style", { dangerouslySetInnerHTML: { __html: THEME_CSS + "\n" + PREVIEW_CSS } }),
           h("div", { className: "dsh-oh-markdown", "data-document-markdown": "true" }, preview),
           status ? h("div", {
             className: "dsh-oh-status",

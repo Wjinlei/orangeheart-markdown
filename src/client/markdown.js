@@ -74,14 +74,66 @@ function parseInline(renderer, tokens) {
   return ''
 }
 
+function highlightGoTokens(html) {
+  const parts = String(html || '').split(/(<span\b[^>]*>|<\/span>|&(?:[a-zA-Z]+|#\d+|#x[\da-fA-F]+);)/gu)
+  let spanDepth = 0
+  return parts.map((part) => {
+    if (!part) return ''
+    if (part.startsWith('<span')) {
+      spanDepth += 1
+      return part
+    }
+    if (part === '</span>') {
+      spanDepth = Math.max(0, spanDepth - 1)
+      return part
+    }
+    if (spanDepth > 0) return part
+    if (part.startsWith('&')) {
+      return part === '&amp;' || part === '&lt;' || part === '&gt;'
+        ? `<span class="hljs-operator">${part}</span>`
+        : part
+    }
+    return part.replace(/[A-Za-z_][A-Za-z0-9_]*|[+\-*/%=<>!&|^~?:]+/gu, (token) => (
+      /^[A-Za-z_]/u.test(token)
+        ? `<span class="hljs-variable">${token}</span>`
+        : `<span class="hljs-operator">${token}</span>`
+    ))
+  }).join('')
+}
+
+function tocHtml(headings) {
+  if (headings.length === 0) return ''
+  const items = headings.map(({ level, id, inner }) => {
+    const label = inner.replace(/<[^>]*>/gu, '')
+    return `<div class="md-toc-item md-toc-h${level}"><a class="md-toc-inner" href="#${id}">${label}</a></div>`
+  }).join('')
+  return `<div class="md-toc" role="navigation" aria-label="目录"><div class="md-toc-content">${items}</div></div>`
+}
+
 export function renderMarkdownHtml(text, documentPath) {
   const source = typeof text === 'string' ? text : ''
+  const headings = []
+  let headingIndex = 0
   const marked = new Marked({ gfm: true, breaks: false })
   marked.use(markedKatex({ throwOnError: false, trust: false, strict: 'ignore', output: 'htmlAndMathml', nonStandard: true }))
   marked.use({
     renderer: {
       html() {
         return ''
+      },
+      heading(token) {
+        const inner = parseInline(this, token.tokens) || escapeHtml(token.text || '')
+        const level = Math.min(6, Math.max(1, Number(token.depth) || 1))
+        headingIndex += 1
+        const id = `md-heading-${headingIndex}`
+        headings.push({ level, id, inner })
+        return `<h${level} id="${id}"><span>${inner}</span></h${level}>`
+      },
+      paragraph(token) {
+        if (/^\s*\[toc\]\s*$/iu.test(token.text || '')) {
+          return '<div data-orangeheart-toc="true"></div>'
+        }
+        return `<p>${parseInline(this, token.tokens)}</p>`
       },
       code(token) {
         const lang = String(token.lang || '').trim().split(/\s+/u)[0].toLowerCase()
@@ -90,6 +142,7 @@ export function renderMarkdownHtml(text, documentPath) {
         if (lang && hljs.getLanguage(lang)) {
           try {
             highlighted = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value
+            if (lang === 'go') highlighted = highlightGoTokens(highlighted)
           } catch (error) {
             highlighted = escapeHtml(code)
           }
@@ -120,7 +173,8 @@ export function renderMarkdownHtml(text, documentPath) {
       },
     },
   })
-  return marked.parse(source)
+  const html = marked.parse(source)
+  return html.replace(/<div data-orangeheart-toc="true"><\/div>/gu, () => tocHtml(headings))
 }
 
 export function sanitizeMarkdownHtml(html) {

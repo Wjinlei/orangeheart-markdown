@@ -1,3 +1,4 @@
+/* Print-only overrides. Shared theme rules live in orangeheart.css and are included before this file. */
 @page {
   size: A4;
   margin: 18mm 16mm;
@@ -19,6 +20,7 @@ body {
 .dsh-oh-paper {
   min-height: 0;
   padding: 0;
+  box-sizing: border-box;
   background: #fff;
   color: #000;
 }
@@ -39,6 +41,10 @@ body {
   page-break-after: avoid;
 }
 
+.dsh-oh-paper [data-document-markdown] h2 * {
+  margin-bottom: -1px;
+}
+
 .dsh-oh-paper [data-document-markdown] [data-code-block-content],
 .dsh-oh-paper [data-document-markdown] .dsh-oh-code,
 .dsh-oh-paper [data-document-markdown] blockquote,
@@ -55,6 +61,7 @@ body {
 .dsh-oh-paper [data-document-markdown] [data-code-block-content] pre {
   overflow: visible !important;
   white-space: pre-wrap !important;
+  word-break: break-word !important;
 }
 
 .dsh-oh-paper [data-document-markdown] table {

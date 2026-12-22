@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
     const RENDERER_ID = '@local/orangeheart-markdown';
 
     const THEME_CSS = __THEME_CSS__;
+    const PREVIEW_CSS = __PREVIEW_CSS__;
     const PRINT_CSS = __PRINT_CSS__;
     const TOOLBAR_CSS = __TOOLBAR_CSS__;
 
@@ -100,15 +101,38 @@ window.__ModuleLoader__.load({
       const resource = typeof useResource === 'function' ? useResource(resourceAddress) : null;
       const absolutePath = resource && resource.value ? resource.value.absolutePath : undefined;
       const key = bridgeKey(sessionId, tab && tab.id);
+      const tabSignal = tab && tab.signal ? tab.signal : undefined;
 
       const [status, setStatus] = useState(null);
+      const [fullDoc, setFullDoc] = useState(null);
       const exportingRef = useRef(false);
       const disposedRef = useRef(false);
 
+      useEffect(() => {
+        if (!absolutePath || !workspaceFilesRemote) {
+          setFullDoc(null);
+          return undefined;
+        }
+        let cancelled = false;
+        readWholeMarkdown(workspaceFilesRemote, sessionId, absolutePath, tabSignal)
+          .then((text) => {
+            if (!cancelled) setFullDoc({ path: absolutePath, text });
+          })
+          .catch(() => {
+            if (!cancelled) setFullDoc(null);
+          });
+        return () => {
+          cancelled = true;
+        };
+      }, [absolutePath, content, sessionId, tabSignal]);
+
+      const fullText = fullDoc && fullDoc.path === absolutePath ? fullDoc.text : null;
       const preview = useMemo(() => {
-        const text = content && content.kind === 'text' ? content.text : '';
+        const text = fullText !== null
+          ? fullText
+          : (content && content.kind === 'text' ? content.text : '');
         return renderMarkdownForDisplay(React, text, absolutePath);
-      }, [content, absolutePath]);
+      }, [content, absolutePath, fullText]);
 
       useEffect(() => () => {
         disposedRef.current = true;
@@ -133,10 +157,9 @@ window.__ModuleLoader__.load({
         }
         exportingRef.current = true;
         setStatus({ tone: 'notice', text: label('reading', LOCALE.en.reading) });
-        const signal = tab && tab.signal ? tab.signal : undefined;
         return (async () => {
           try {
-            const text = await readWholeMarkdown(workspaceFilesRemote, sessionId, absolutePath, signal);
+            const text = await readWholeMarkdown(workspaceFilesRemote, sessionId, absolutePath, tabSignal);
             if (disposedRef.current) return;
             setStatus({ tone: 'notice', text: label('printing', LOCALE.en.printing) });
             await new Promise((resolve) => setTimeout(resolve, 150));
@@ -164,7 +187,7 @@ window.__ModuleLoader__.load({
             exportingRef.current = false;
           }
         })();
-      }, [absolutePath, sessionId, t, tab]);
+      }, [absolutePath, sessionId, t, tabSignal]);
 
       useEffect(() => {
         exportHandlers.set(key, exportPdf);
@@ -174,7 +197,7 @@ window.__ModuleLoader__.load({
       }, [exportPdf, key]);
 
       return h('div', { className: 'dsh-oh-paper', 'data-orangeheart-preview': 'true' },
-        h('style', { dangerouslySetInnerHTML: { __html: THEME_CSS } }),
+        h('style', { dangerouslySetInnerHTML: { __html: THEME_CSS + '\n' + PREVIEW_CSS } }),
         h('div', { className: 'dsh-oh-markdown', 'data-document-markdown': 'true' }, preview),
         status
           ? h('div', {

@@ -9,7 +9,8 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\
 
 let source = read('src/client/main.js')
 const replacements = {
-  __THEME_CSS__: read('assets/orangeheart.preview.css'),
+  __THEME_CSS__: read('assets/orangeheart.css'),
+  __PREVIEW_CSS__: read('assets/orangeheart.preview.css'),
   __PRINT_CSS__: read('assets/orangeheart.print.css'),
   __TOOLBAR_CSS__: read('assets/orangeheart.toolbar.css'),
 }
